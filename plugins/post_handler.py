@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 post_sessions = {}
 
 USE_GETFILE_BUTTON_BY_DEFAULT = True
-DEFAULT_WATERMARK = "Join [ᴅʀᴇᴀᴍxʙᴏᴛᴢ](https://t.me/dreamxbotz)"
+DEFAULT_WATERMARK = "<b>ᴘᴏᴡᴇʀᴇᴅ ʙʏ [Pᴀᴋʜɪʀ Bᴏᴛ](https://t.me/pakhirrobot)</b>"
 LANGUAGES_FORMAT = "➥ <b>Languages :</b> <code>{langs}</code>"
 RESOLUTIONS_FORMAT = "\n➥ <b>Qualities :</b> <code>{resolutions}</code>"
 OTT_FORMAT = "\n➥ <b>Available on :</b> <code>{otts}</code>"
@@ -29,23 +29,27 @@ TEMPLATES = {
     "classic_emoji": """<b>{title} ({year})</b>
 ⭐️ <b>Rating:</b> {rating}/10
 🎭 <b>Genre:</b> {genres}
-💬 <b>Plot:</b> {plot}""",
+💬 <b>Plot:</b> {plot}
+""",
     "minimalist": """🎬 <b>{title}</b>
 🗓 <b>Year:</b> {year}
-🌟 <b>Rating:</b> {rating}""",
+🌟 <b>Rating:</b> {rating}
+""",
     "sparkle_header": """✨ <b>{title}</b> ✨
 
 <b>🗓 Year:</b> {year} | <b>⭐️ Rating:</b> {rating}/10
 <b>🎭 Genres:</b> {genres}
 
-<i>{plot}</i>""",
+<i>{plot}</i>
+""",
     "markdown_style": """🎥 **{title}** ({year})
 
 - **Rating**: {rating} / 10 🌟
 - **Genres**: {genres}
 
 **Plot Summary**:
-{plot}""",
+{plot}
+""",
     "divider_list": """🎬 <b>{title} {year}</b>
 ━━━━━━━━━━━━━━━━━━
 ➥ <b>Rating :</b> <code>★ {rating}/10</code>
@@ -61,7 +65,8 @@ TEMPLATES = {
 ➛ <b>Genres ∥</b> {genres}
 
 <b><u>Synopsis</u></b>
-<i>{plot}</i>""",
+<i>{plot}</i>
+""",
     "chevron_details": """<b>{title}</b>
 
 » <b>Year ➣</b> {year}
@@ -69,22 +74,26 @@ TEMPLATES = {
 » <b>Genres ➣</b> {genres}
 
 <b>∥ PLOT ∥</b>
-└─ <i>{plot}</i>""",
+└─ <i>{plot}</i>
+""",
     "bullet_points": """✨ <b><u>{title} ({year})</u></b> ✨
 
 ● <b>Rating :</b> {rating}/10
 ● <b>Genres :</b> {genres}
 
 <b>💬 Plot Summary ➥</b>
-<i>{plot}</i>""",
+<i>{plot}</i>
+""",
     "clean_grid": """🎬 {title} ({year})
 
 🗓️ <b>Year ∥</b> {year}
 ⭐️ <b>Rating ∥</b> {rating}/10
 🎭 <b>Genres ∥</b> {genres}
 
-➣ <i>{plot}</i>"""
+➣ <i>{plot}</i>
+"""
 }
+
 LANGUAGES = [
     
     "Bengali", "English", "Gujarati", "Hindi", "Kannada", "Malayalam",
