@@ -298,13 +298,13 @@ Mᴇꜱꜱᴀɢᴇ : <b>{}</b>"""
 
 - - - - - - - - - - - - - - - - - -
 <b>🎭 ɢᴇɴʀᴇs : {genres}</b>
+<b>{episodes}</b>
 - - - - - - - - - - - - - - - - - -
 
-╭ <b>🎧 ᴀᴜᴅɪᴏ   :</b> <b>{language}</b>       
-├ <b>🎞️ ǫᴜᴀʟɪᴛʏ  :</b> <code>{quality}</code>     
-├ <b>📺 ᴏᴛᴛ     :</b> <b>{ott}</b>  
-├ <b>⭐️ ʀᴀᴛɪɴɢ  :</b><code>{rating}/10</code>
- <b>{episodes}</b>
+╭ <b>🎧 ᴀᴜᴅɪᴏ    :</b> <b>{language}</b>       
+├ <b>🎞️ ǫᴜᴀʟɪᴛʏ :</b> <code>{quality}</code>     
+├ <b>📺 ᴏᴛᴛ        :</b> <b>{ott}</b>  
+╰ <b>🍅⭐️ ʀᴀᴛɪɴɢ   : </b><code>{rating}/10</code>
 
 <b>🔥 Pᴏᴡᴇʀᴇᴅ Bʏ @PakhirRobot</b>
 """
