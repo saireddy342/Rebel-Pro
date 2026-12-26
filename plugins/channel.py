@@ -730,7 +730,7 @@ def _build_buttons(base_name: str) -> InlineKeyboardMarkup:
         [
             InlineKeyboardButton(text="RᴇQᴜᴇꜱᴛ Hᴇʀᴇ", url="https://t.me/+FaugzRUDmR05N2E1", ),
             InlineKeyboardButton(
-                "📁ɢᴇᴛ ғɪʟᴇs",
+                "📁 ɢᴇᴛ ғɪʟᴇs",
                 url=f"https://t.me/{temp.U_NAME}?start=getfile-{base_name.replace(' ', '-')}",
             ),
         ],
@@ -943,7 +943,7 @@ def generate_movie_message(movie_doc: dict, base_name: str) -> str:
 
         epi_str = "\n".join(episode_lines)
         if epi_str:
-            epi_block = f"╰📺 Sᴇᴀꜱᴏɴ/ᴇᴘɪsᴏᴅᴇs : <b>\n{html.escape(epi_str)}</b>"
+            epi_block = f"📺 Sᴇᴀꜱᴏɴ/ᴇᴘɪsᴏᴅᴇs : <b>\n{html.escape(epi_str)}</b>"
 
     rating = movie_doc.get("rating", "-")
     try:
