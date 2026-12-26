@@ -59,7 +59,7 @@ class script(object):
 ├⍟ Lɪʙʀᴀʀʏ : <a href='https://docs.pyrogram.org/'>ᴘʏʀᴏɢʀᴀᴍ</a>
 ├⍟ Lᴀɴɢᴜᴀɢᴇ : <a href='https://www.python.org/download/releases/3.0/'>ᴋᴏɴᴅᴀᴄʜɪʟᴜᴠᴀ 𝟹</a> 
 ├⍟ Dᴀᴛᴀʙᴀsᴇ : <a href='https://www.mongodb.com/'>ᴍᴏɴɢᴏ ᴅʙ</a> 
-├⍟ Bᴏᴛ Sᴇʀᴠᴇʀ : PAID VPS 
+├⍟ Bᴏᴛ Sᴇʀᴠᴇʀ : Pᴀɪᴅ Vᴘꜱ 📡
 ├⍟ Bᴜɪʟᴅ Sᴛᴀᴛᴜs : ᴠ1.5 [ ꜱᴛᴀʙʟᴇ ]
 ╰───────────────⍟</b>"""
     RESTART_TXT = """
@@ -294,18 +294,19 @@ Mᴇꜱꜱᴀɢᴇ : <b>{}</b>"""
 <b>𝖩𝗈𝗂𝗇 ➥ <a href="https://t.me/pakhirrobot">PAKHIR BOT</a></b>"""
     
     MOVIE_UPDATE_NOTIFY_TXT = """
-<b><a href={poster_url}>📥</a><a href={imdb_url}>New {tag} Files Added</a></b>
+<b>🎥 {filename} ({year})</b>
 
-<blockquote>✨ ᴛɪᴛʟᴇ : <b><code>{filename} {year}</code><b>
+- - - - - - - - - - - - - - - - - -
+<b>🎭 ɢᴇɴʀᴇs : {genres}</b>
+- - - - - - - - - - - - - - - - - -
 
-🎭 ɢᴇɴʀᴇs : <b>{genres}</b>
-📺 ᴏᴛᴛ        : <b>{ott}</b>
-🎞️ ǫᴜᴀʟɪᴛʏ : <b>{quality}</b>
-🎧 ᴀᴜᴅɪᴏ    : <b>{language}</b>
-🔥 ʀᴀᴛɪɴɢ   : <b>{rating}</b>
-{episodes}
-</blockquote>
-🔍 <b>Sᴇᴀʀᴄʜ →</b> {search_link}
+╭ <b>🎧 ᴀᴜᴅɪᴏ   :</b><b>{language}</b>       
+├ <b>🎞️ ǫᴜᴀʟɪᴛʏ  :</b><code>{quality}</code>     
+├ <b>📺 ᴏᴛᴛ     :</b> <b>{ott}</b>  
+├ <b>⭐️ ʀᴀᴛɪɴɢ  : </b><code> {rating}/10</code>
+╰<b>{episodes}</b>
+
+<b>🔥 Pᴏᴡᴇʀᴇᴅ Bʏ @PakhirRobot</b>
 """
 
 
@@ -334,7 +335,6 @@ sʜᴏᴡɴ ɪɴ : {remaining_seconds} <i>sᴇᴄ</i>⚡️</b>
     #PLANS
 
     PREMIUM_TEXT = """<blockquote>🎖️ <b>ᴀᴠᴀɪʟᴀʙʟᴇ ᴘʟᴀɴs</b></blockquote>
-
 
 ◉ 07 ᴅᴀʏꜱ - 10 ₹  / 10 ꜱᴛᴀʀ
 ◉ 15 ᴅᴀʏꜱ - 30 ₹  / 30 ꜱᴛᴀʀ
