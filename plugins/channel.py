@@ -1,11 +1,14 @@
 import asyncio
+import html
 import io
 import logging
+import os
 import re
 from collections import defaultdict
 from datetime import datetime
 from typing import Optional, Tuple
 
+import aiohttp
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from pyrogram import Client, enums, filters
 from pyrogram.errors import FloodWait, MessageIdInvalid, MessageNotModified
@@ -29,11 +32,11 @@ from utils import temp
 
 logger = logging.getLogger(__name__)
 
-# Optional env/config toggles for the title card
 USE_TITLE_CARD = True
 CARD_SIZE = (1280, 720)
+MAX_CAPTION_LEN = 1024
+TMDB_IMG_BASE = "https://image.tmdb.org/t/p/original"
 
-# Precomputed sets for faster lookups
 IGNORE_WORDS = {
     "rarbg", "dub", "sub", "sample", "mkv", "aac", "combined",
     "action", "adventure", "animation", "biography", "comedy", "crime",
@@ -84,7 +87,6 @@ STANDARD_GENRES = {
     "Musical", "Mystery", "Romance", "Sci-Fi", "Sport", "Thriller", "War", "Western",
 }
 
-# Precompiled regex patterns
 CLEAN_PATTERN = re.compile(r'@[^ \n\r\t\.,:;!?()\[\]{}<>\\/"\'=_%]+|\bwww\.[^\s\]\)]+|\([\@^]+\)|\[[\@^]+\]')
 NORMALIZE_PATTERN = re.compile(r"[._]+|[()\[\]{}:;'–!,.?_]")
 QUALITY_PATTERN = re.compile(
@@ -270,8 +272,19 @@ def extract_media_info(filename: str, caption: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Title Card Generator (Pillow)
+# Title Card Generator (Pillow + Resilient Image Fetching)
 # ---------------------------------------------------------------------------
+def _normalize_image_url(url: Optional[str]) -> Optional[str]:
+    if not url or not isinstance(url, str):
+        return None
+    url = url.strip()
+    if url.startswith("//"):
+        return f"https:{url}"
+    if url.startswith("/"):
+        return f"{TMDB_IMG_BASE}{url}"
+    return url
+
+
 def _load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     candidates = (
         [
@@ -298,15 +311,72 @@ def _to_pil_image(source) -> Optional[Image.Image]:
     if source is None:
         return None
     if isinstance(source, Image.Image):
-        return source.convert("RGB")
+        return source.copy().convert("RGB")
     if isinstance(source, (bytes, bytearray)):
-        return Image.open(io.BytesIO(source)).convert("RGB")
-    if isinstance(source, str):
+        if not source:
+            return None
         try:
-            return Image.open(source).convert("RGB")
-        except OSError:
+            with Image.open(io.BytesIO(source)) as img:
+                return img.convert("RGB")
+        except Exception:
+            return None
+    if isinstance(source, io.BytesIO):
+        try:
+            source.seek(0)
+            with Image.open(source) as img:
+                return img.convert("RGB")
+        except Exception:
+            return None
+    if isinstance(source, (str, os.PathLike)):
+        path = os.fspath(source)
+        if not os.path.exists(path):
+            return None
+        try:
+            with Image.open(path) as img:
+                return img.convert("RGB")
+        except Exception:
             return None
     return None
+
+
+async def _download_image_bytes(url: str, timeout_sec: float = 12.0) -> Optional[bytes]:
+    headers = {
+        "User-Agent": "Mozilla/5.0 (compatible; MediaBot/1.0)",
+        "Accept": "image/*,*/*;q=0.8",
+    }
+    timeout = aiohttp.ClientTimeout(total=timeout_sec)
+    try:
+        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+            async with session.get(url) as resp:
+                if resp.status != 200:
+                    return None
+                data = await resp.read()
+                return data or None
+    except Exception as e:
+        logger.debug("Direct image download failed for %s: %s", url, e)
+        return None
+
+
+async def _load_image_resilient(url: Optional[str], size: tuple[int, int]) -> Optional[Image.Image]:
+    norm_url = _normalize_image_url(url)
+    if not norm_url:
+        return None
+
+    raw = None
+    try:
+        raw = await fetch_image(norm_url, size)
+    except Exception as e:
+        logger.debug("fetch_image failed for %s: %s", norm_url, e)
+
+    img = _to_pil_image(raw)
+    if img is not None:
+        return img
+
+    downloaded = await _download_image_bytes(norm_url)
+    img = _to_pil_image(downloaded)
+    if img is None:
+        logger.warning("Could not decode poster/backdrop image from %s", norm_url)
+    return img
 
 
 def _draw_rounded_rect(
@@ -323,11 +393,10 @@ def _draw_rounded_rect(
 def _fit_poster(poster: Optional[Image.Image], size: tuple[int, int]) -> Image.Image:
     w, h = size
     if poster is None:
-        canvas = Image.new("RGB", size, (28, 32, 40))
-        return canvas
+        return Image.new("RGB", size, (28, 32, 40))
     src_w, src_h = poster.size
     scale = max(w / src_w, h / src_h)
-    resized = poster.resize((int(src_w * scale), int(src_h * scale)), Image.Resampling.LANCZOS)
+    resized = poster.resize((max(1, int(src_w * scale)), max(1, int(src_h * scale))), Image.Resampling.LANCZOS)
     left = (resized.width - w) // 2
     top = (resized.height - h) // 2
     return resized.crop((left, top, left + w, top + h))
@@ -339,38 +408,37 @@ def _wrap_lines(draw: ImageDraw.ImageDraw, text: str, font, max_width: int, max_
         return []
     lines: list[str] = []
     current = ""
+    used = 0
     for word in words:
         candidate = f"{current} {word}".strip()
         bbox = draw.textbbox((0, 0), candidate, font=font)
         if bbox[2] - bbox[0] <= max_width:
             current = candidate
+            used += 1
         else:
             if current:
                 lines.append(current)
-            current = word
             if len(lines) >= max_lines:
                 break
-    if current and len(lines) < max_lines:
+            current = word
+            used += 1
+    if len(lines) < max_lines and current:
         lines.append(current)
-    if len(lines) == max_lines and words:
-        joined_used = " ".join(" ".join(lines).split())
-        if len(joined_used) < len(" ".join(words)):
-            last = lines[-1].rstrip(". ")
-            while last and draw.textbbox((0, 0), f"{last}...", font=font)[2] > max_width:
-                last = last[:-1].rstrip()
-            lines[-1] = f"{last}..."
+    if used < len(words) and lines:
+        last = lines[-1].rstrip(". ")
+        while last and draw.textbbox((0, 0), f"{last}...", font=font)[2] > max_width:
+            last = last[:-1].rstrip()
+        lines[-1] = f"{last}..."
     return lines
 
 
-async def build_title_card(movie_doc: dict, base_name: str, bot_username: str) -> Optional[bytes]:
-    poster_raw = await fetch_image(movie_doc["poster_url"], (853, 1280)) if movie_doc.get("poster_url") else None
-    poster_img = _to_pil_image(poster_raw)
-
-    backdrop_img = None
-    if movie_doc.get("backdrop_url"):
-        backdrop_raw = await fetch_image(movie_doc["backdrop_url"], (1280, 720))
-        backdrop_img = _to_pil_image(backdrop_raw)
-
+def _render_title_card_sync(
+    poster_img: Optional[Image.Image],
+    backdrop_img: Optional[Image.Image],
+    movie_doc: dict,
+    base_name: str,
+    bot_username: str,
+) -> bytes:
     canvas_w, canvas_h = CARD_SIZE
     bg_source = backdrop_img or poster_img
     if bg_source:
@@ -380,7 +448,6 @@ async def build_title_card(movie_doc: dict, base_name: str, bot_username: str) -
     else:
         base = Image.new("RGBA", (canvas_w, canvas_h), (18, 21, 27, 255))
 
-    # Main rounded glass panel
     pad_x, pad_y = 48, 38
     panel_box = (pad_x, pad_y, canvas_w - pad_x, canvas_h - pad_y)
     panel_layer = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
@@ -396,7 +463,6 @@ async def build_title_card(movie_doc: dict, base_name: str, bot_username: str) -
     base = Image.alpha_composite(base, panel_layer)
     draw = ImageDraw.Draw(base)
 
-    # Top-right bot handle badge
     handle_text = f"@{(bot_username or 'BOT').lstrip('@').upper()}"
     f_badge = _load_font(18, bold=True)
     hb = draw.textbbox((0, 0), handle_text, font=f_badge)
@@ -410,10 +476,9 @@ async def build_title_card(movie_doc: dict, base_name: str, bot_username: str) -
     draw.ellipse((bx0 + 14, by0 + 14, bx0 + 24, by0 + 24), fill=(74, 222, 128, 255))
     draw.text((bx0 + 34, by0 + 9), handle_text, font=f_badge, fill=(235, 240, 248, 255))
 
-    # Left poster frame + bottom language strip
     poster_x0, poster_y0 = pad_x + 34, pad_y + 34
     poster_w, poster_h = 330, canvas_h - (pad_y * 2) - 68
-    poster_fitted = _fit_poster(poster_img, (poster_w, poster_h)).convert("RGBA")
+    poster_fitted = _fit_poster(poster_img or backdrop_img, (poster_w, poster_h)).convert("RGBA")
 
     poster_mask = Image.new("L", (poster_w, poster_h), 0)
     ImageDraw.Draw(poster_mask).rounded_rectangle((0, 0, poster_w, poster_h), radius=22, fill=255)
@@ -443,7 +508,6 @@ async def build_title_card(movie_doc: dict, base_name: str, bot_username: str) -
         base = Image.alpha_composite(base, strip_layer)
         draw = ImageDraw.Draw(base)
 
-    # Right content area
     rx0 = poster_x0 + poster_w + 42
     rx1 = canvas_w - pad_x - 32
     rw = rx1 - rx0
@@ -462,7 +526,6 @@ async def build_title_card(movie_doc: dict, base_name: str, bot_username: str) -
         ry += 62
     ry += 10
 
-    # Metadata pills row
     f_meta = _load_font(18, bold=True)
     rating_val = movie_doc.get("rating")
     rating_label = f"★ {rating_val}" if rating_val not in (None, "", "N/A", "-") else "★ N/A"
@@ -485,7 +548,6 @@ async def build_title_card(movie_doc: dict, base_name: str, bot_username: str) -
         px += pw + 10
     ry += 54
 
-    # Genre pills row
     genres_raw = movie_doc.get("genres", "")
     genres = [g.strip().upper() for g in genres_raw.split(",") if g.strip() and g.strip() != "N/A"][:4]
     if genres:
@@ -500,11 +562,9 @@ async def build_title_card(movie_doc: dict, base_name: str, bot_username: str) -
             gx += gw + 10
         ry += 48
 
-    # Divider
     draw.line((rx0, ry, rx1, ry), fill=(255, 255, 255, 28), width=1)
     ry += 20
 
-    # Storyline section
     draw.rectangle((rx0, ry + 2, rx0 + 5, ry + 22), fill=(245, 158, 11, 255))
     f_sec = _load_font(17, bold=True)
     draw.text((rx0 + 14, ry + 2), "STORYLINE", font=f_sec, fill=(245, 197, 24, 255))
@@ -517,7 +577,6 @@ async def build_title_card(movie_doc: dict, base_name: str, bot_username: str) -
         draw.text((rx0, ry), line, font=f_body, fill=(224, 230, 238, 255))
         ry += 31
 
-    # Bottom quote bar
     qy1 = canvas_h - pad_y - 34
     qy0 = qy1 - 68
     _draw_rounded_rect(draw, (rx0, qy0, rx1, qy1), radius=10, fill=(25, 29, 37, 240), outline=(255, 255, 255, 24), width=1)
@@ -529,8 +588,24 @@ async def build_title_card(movie_doc: dict, base_name: str, bot_username: str) -
 
     out = io.BytesIO()
     base.convert("RGB").save(out, format="JPEG", quality=92, optimize=True)
-    out.seek(0)
     return out.getvalue()
+
+
+async def build_title_card(movie_doc: dict, base_name: str, bot_username: str) -> Optional[bytes]:
+    poster_img, backdrop_img = await asyncio.gather(
+        _load_image_resilient(movie_doc.get("poster_url"), (853, 1280)),
+        _load_image_resilient(movie_doc.get("backdrop_url"), (1280, 720)),
+    )
+    if poster_img is None and backdrop_img is None:
+        return None
+    return await asyncio.to_thread(
+        _render_title_card_sync,
+        poster_img,
+        backdrop_img,
+        movie_doc,
+        base_name,
+        bot_username,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -545,31 +620,43 @@ async def media_handler(client: Client, message):
     if not media:
         return
 
-    media.file_type = next(ft for ft in ("document", "video", "audio") if getattr(message, ft, None))
-    media.caption = message.caption or ""
+    file_type = next(ft for ft in ("document", "video", "audio") if getattr(message, ft, None))
+    filename = (
+        getattr(media, "file_name", None)
+        or getattr(media, "title", None)
+        or f"media_{getattr(media, 'file_unique_id', message.id)}"
+    )
+    caption = message.caption or ""
+
+    media.file_type = file_type
+    media.caption = caption
     success, _ = await save_file(media)
     if not success:
         return
 
     try:
         if await db.movie_update_status(temp.ME):
-            await process_and_send_update(client, media.file_name, media.caption)
+            await process_and_send_update(client, filename, caption)
     except Exception:
         logger.exception("Error processing media")
 
 
 async def process_and_send_update(client: Client, filename: str, caption: str) -> None:
-    try:
-        media_info = extract_media_info(filename, caption)
-        base_name = media_info["base_name"]
-        processed = media_info["processed"]
+    media_info = extract_media_info(filename, caption)
+    base_name = media_info["base_name"]
+    processed = media_info["processed"]
+    lock = locks[base_name]
 
-        async with locks[base_name]:
+    try:
+        async with lock:
             await _process_with_lock(client, filename, media_info, base_name, processed)
     except PyMongoError as e:
         logger.error("Database error in process_and_send_update: %s", e)
     except Exception:
         logger.exception("Processing failed in process_and_send_update")
+    finally:
+        if not lock.locked() and base_name not in pending_updates:
+            locks.pop(base_name, None)
 
 
 async def _process_with_lock(client: Client, filename: str, media_info: dict, base_name: str, processed: str) -> None:
@@ -632,7 +719,7 @@ async def _process_with_lock(client: Client, filename: str, media_info: dict, ba
             if not movie_doc:
                 return
 
-    if any(f["filename"] == filename for f in movie_doc.get("files", [])):
+    if any(f.get("filename") == filename for f in movie_doc.get("files", [])):
         return
     await db.movie_updates.update_one({"_id": base_name}, {"$push": {"files": file_data}})
     schedule_update(client, base_name)
@@ -665,7 +752,23 @@ async def _prepare_card_photo(movie_doc: dict, base_name: str):
     if not poster_url:
         return None
     size = (2560, 1440) if poster_url == movie_doc.get("backdrop_url") else (853, 1280)
-    return await fetch_image(poster_url, size)
+    img = await _load_image_resilient(poster_url, size)
+    if not img:
+        return None
+    bio = io.BytesIO()
+    img.save(bio, format="JPEG", quality=90)
+    bio.seek(0)
+    bio.name = "poster.jpg"
+    return bio
+
+
+def _trim_caption(text: str, limit: int = MAX_CAPTION_LEN) -> str:
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1]
+    if "\n" in cut:
+        cut = cut.rsplit("\n", 1)[0]
+    return f"{cut}…"
 
 
 async def send_movie_update(client: Client, base_name: str):
@@ -675,7 +778,7 @@ async def send_movie_update(client: Client, base_name: str):
             if not movie_doc:
                 return None
 
-            text = generate_movie_message(movie_doc, base_name)
+            text = _trim_caption(generate_movie_message(movie_doc, base_name))
             buttons = _build_buttons(base_name)
             photo = await _prepare_card_photo(movie_doc, base_name) if not LINK_PREVIEW else None
 
@@ -716,56 +819,61 @@ async def send_movie_update(client: Client, base_name: str):
 
 
 async def update_movie_message(client: Client, base_name: str) -> None:
+    lock = locks[base_name]
     try:
-        movie_doc = await db.movie_updates.find_one({"_id": base_name})
-        if not movie_doc:
-            return
+        async with lock:
+            movie_doc = await db.movie_updates.find_one({"_id": base_name})
+            if not movie_doc:
+                return
 
-        text = generate_movie_message(movie_doc, base_name)
-        buttons = _build_buttons(base_name)
-        message_id = movie_doc.get("message_id")
-        is_photo = movie_doc.get("is_photo", False)
+            text = _trim_caption(generate_movie_message(movie_doc, base_name))
+            buttons = _build_buttons(base_name)
+            message_id = movie_doc.get("message_id")
+            is_photo = movie_doc.get("is_photo", False)
 
-        if not message_id:
-            await send_movie_update(client, base_name)
-            return
+            if not message_id:
+                await send_movie_update(client, base_name)
+                return
 
-        try:
-            if is_photo:
-                await client.edit_message_caption(
-                    chat_id=MOVIE_UPDATE_CHANNEL,
-                    message_id=message_id,
-                    caption=text,
-                    reply_markup=buttons,
-                    parse_mode=enums.ParseMode.HTML,
-                )
-            else:
-                await client.edit_message_text(
-                    chat_id=MOVIE_UPDATE_CHANNEL,
-                    message_id=message_id,
-                    text=text,
-                    reply_markup=buttons,
-                    parse_mode=enums.ParseMode.HTML,
-                    link_preview_options=LinkPreviewOptions(is_disabled=not LINK_PREVIEW, show_above_text=ABOVE_PREVIEW),
-                )
-            return
-        except MessageNotModified:
-            return
-        except MessageIdInvalid as e:
-            logger.warning("Message update skipped: %s", e)
-            return
-        except Exception:
             try:
-                await client.delete_messages(chat_id=MOVIE_UPDATE_CHANNEL, message_ids=message_id)
-                await db.movie_updates.update_one(
-                    {"_id": base_name},
-                    {"$set": {"message_id": None, "is_photo": False}},
-                )
-            except Exception as e:
-                logger.error("Error during message deletion recovery: %s", e)
-            await send_movie_update(client, base_name)
+                if is_photo:
+                    await client.edit_message_caption(
+                        chat_id=MOVIE_UPDATE_CHANNEL,
+                        message_id=message_id,
+                        caption=text,
+                        reply_markup=buttons,
+                        parse_mode=enums.ParseMode.HTML,
+                    )
+                else:
+                    await client.edit_message_text(
+                        chat_id=MOVIE_UPDATE_CHANNEL,
+                        message_id=message_id,
+                        text=text,
+                        reply_markup=buttons,
+                        parse_mode=enums.ParseMode.HTML,
+                        link_preview_options=LinkPreviewOptions(is_disabled=not LINK_PREVIEW, show_above_text=ABOVE_PREVIEW),
+                    )
+                return
+            except MessageNotModified:
+                return
+            except MessageIdInvalid as e:
+                logger.warning("Message update skipped: %s", e)
+                return
+            except Exception:
+                try:
+                    await client.delete_messages(chat_id=MOVIE_UPDATE_CHANNEL, message_ids=message_id)
+                    await db.movie_updates.update_one(
+                        {"_id": base_name},
+                        {"$set": {"message_id": None, "is_photo": False}},
+                    )
+                except Exception as e:
+                    logger.error("Error during message deletion recovery: %s", e)
+                await send_movie_update(client, base_name)
     except Exception as e:
         logger.error("Failed to update movie message for %s: %s", base_name, e)
+    finally:
+        if not lock.locked() and base_name not in pending_updates:
+            locks.pop(base_name, None)
 
 
 def _safe_range_start(ep_range: str) -> int:
@@ -828,7 +936,7 @@ def generate_movie_message(movie_doc: dict, base_name: str) -> str:
 
         epi_str = "\n".join(episode_lines)
         if epi_str:
-            epi_block = f"📺 ᴇᴘɪsᴏᴅᴇs : <b>\n{epi_str}</b>"
+            epi_block = f"📺 ᴇᴘɪsᴏᴅᴇs : <b>\n{html.escape(epi_str)}</b>"
 
     rating = movie_doc.get("rating", "-")
     try:
@@ -842,16 +950,16 @@ def generate_movie_message(movie_doc: dict, base_name: str) -> str:
         filename_display = filename_display.strip()[: -len(year_val)].strip()
 
     return script.MOVIE_UPDATE_NOTIFY_TXT.format(
-        poster_url=movie_doc.get("poster_url", ""),
-        imdb_url=movie_doc.get("imdb_url", ""),
-        filename=filename_display,
-        tag=primary_tag,
-        year=year_val,
-        genres=movie_doc.get("genres", "N/A"),
-        ott=", ".join(sorted(all_ott_platforms)) if all_ott_platforms else "N/A",
-        quality=", ".join(sorted(all_qualities)) if all_qualities else "N/A",
-        language=", ".join(sorted(all_languages)) if all_languages else "N/A",
+        poster_url=html.escape(str(movie_doc.get("poster_url") or ""), quote=True),
+        imdb_url=html.escape(str(movie_doc.get("imdb_url") or ""), quote=True),
+        filename=html.escape(filename_display),
+        tag=html.escape(primary_tag),
+        year=html.escape(year_val),
+        genres=html.escape(str(movie_doc.get("genres", "N/A"))),
+        ott=html.escape(", ".join(sorted(all_ott_platforms)) if all_ott_platforms else "N/A"),
+        quality=html.escape(", ".join(sorted(all_qualities)) if all_qualities else "N/A"),
+        language=html.escape(", ".join(sorted(all_languages)) if all_languages else "N/A"),
         episodes=epi_block,
-        rating=rating_text,
-        search_link=temp.B_LINK,
+        rating=html.escape(rating_text),
+        search_link=html.escape(str(temp.B_LINK or ""), quote=True),
     )
