@@ -20,61 +20,70 @@ logger = logging.getLogger(__name__)
 post_sessions = {}
 
 USE_GETFILE_BUTTON_BY_DEFAULT = True
-DEFAULT_WATERMARK = "<b>ᴘᴏᴡᴇʀᴇᴅ ʙʏ [Pᴀᴋʜɪʀ Bᴏᴛ](https://t.me/pakhirrobot)</b>"
+DEFAULT_WATERMARK = "<b>Pᴏᴡᴇʀᴇᴅ Bʏ [Pᴀᴋʜɪʀ Bᴏᴛ](https://t.me/pakhirrobot)</b>"
 DEFAULT_BOT_MENTION = "@RebelSearchBot"
-DEFAULT_CHANNEL_MENTION = "@pakhirrobot"
-SEASON_EPISODE_FORMAT = "\n📺 <b>Season/Episode :</b> <code>{season_episode}</code>"
+DEFAULT_CHANNEL_MENTION = "@Rebel_CR"
+SEASON_EPISODE_FORMAT = "\n➥ 📺 <b>Season/Episode :</b> <code>{season_episode}</code>"
 LANGUAGES_FORMAT = "\n➥ <b>Languages :</b> <code>{langs}</code>"
-RESOLUTIONS_FORMAT = "\n➥ <b>Qualities :</b> <code>{resolutions}</code>"
+RESOLUTIONS_FORMAT = "\n➥  <b>Qualities :</b> <code>{resolutions}</code>"
 OTT_FORMAT = "\n➥ <b>Available on :</b> <code>{otts}</code>"
 
 TEMPLATES = {
     "rebel": """<b>🎥 {title} ({year})</b>
     
 - - - - - - - - - - - - - - - - - -
-<b>⭐️ Rating:</b> {rating}/10
+<b>🍅 Rating:</b> {rating}/10
 <b>🎭 Genres:</b> {genres}
 - - - - - - - - - - - - - - - - - -
 <b>💬 Plot Summary :</b>
 <blockquote expandable><i>{plot}</i></blockquote>
-━━━━━━━━━━━━━━━━━━
-━━━━━━━━━━━━━━━━━━
+
 {season_episode_line}
 """,
-    "classic_emoji": """<b>{title} ({year})</b>{season_episode_line}
+    "classic_emoji": """<b>{title} ({year})</b>
 ⭐️ <b>Rating:</b> {rating}/10
 🎭 <b>Genre:</b> {genres}
 💬 <b>Plot:</b> {plot}
+
+{season_episode_line}
 """,
-    "minimalist": """🎬 <b>{title}</b>{season_episode_line}
+    "minimalist": """🎬 <b>{title}</b>
 🗓 <b>Year:</b> {year}
 🌟 <b>Rating:</b> {rating}/10
 🎭 <b>Genre:</b> {genres}
 💬 <b>Plot:</b> {plot}
+
+{season_episode_line}
 """,
-    "sparkle_header": """✨ <b>{title}</b> ✨{season_episode_line}
+    "sparkle_header": """✨ <b>{title}</b> ✨
 
 <b>🗓 Year:</b> {year} | <b>⭐️ Rating:</b> {rating}/10
 <b>🎭 Genres:</b> {genres}
 
-<i>{plot}</i>
+<blockquote><i>{plot}</i></blockquote>
+
+{season_episode_line}
 """,
-    "markdown_style": """🎥 <b>{title}</b> ({year}){season_episode_line}
+    "markdown_style": """🎥 <b>{title}({year})</b> 
 
 • <b>Rating:</b> {rating}/10 🌟
 • <b>Genres:</b> {genres}
 
 <b>Plot Summary:</b>
-<i>{plot}</i>
+<blockquote>{plot}</blockquote>
+
+{season_episode_line}
 """,
-    "divider_list": """🎬 <b>{title} ({year})</b>{season_episode_line}
+    "divider_list": """🎬 <b>{title} ({year})</b>
 ━━━━━━━━━━━━━━━━━━
 ➥ <b>Rating :</b> <code>★ {rating}/10</code>
 ➥ <b>Genres :</b> <code>{genres}</code>
-➥ <b>Plot :</b> <i>{plot}</i>
+➥ <b>Plot :</b> <blockquote expandable><i>{plot}</i></blockquote>
+
+{season_episode_line}
 """,
     "dashed_box": """- - - - - - - - - - - - - - - - - -
-🎥 <b>{title}</b>{season_episode_line}
+🎥 <b>{title}</b>
 - - - - - - - - - - - - - - - - - -
 
 ➛ <b>Year ∥</b> {year}
@@ -82,9 +91,11 @@ TEMPLATES = {
 ➛ <b>Genres ∥</b> {genres}
 
 <b><u>Synopsis</u></b>
-<i>{plot}</i>
+<blockquote expandable><i>{plot}</i></blockquote>
+
+{season_episode_line}
 """,
-    "chevron_details": """<b>{title}</b>{season_episode_line}
+    "chevron_details": """<b>{title}</b>
 
 » <b>Year ➣</b> {year}
 » <b>Rating ➣</b> ★ {rating}/10
@@ -92,44 +103,50 @@ TEMPLATES = {
 
 <b>∥ PLOT ∥</b>
 └─ <i>{plot}</i>
+
+{season_episode_line}
 """,
-    "bullet_points": """✨ <b><u>{title} ({year})</u></b> ✨{season_episode_line}
+    "bullet_points": """✨ <b><u>{title} ({year})</u></b> ✨
 
 ● <b>Rating :</b> {rating}/10
 ● <b>Genres :</b> {genres}
 
-<b>💬 Plot Summary ➥</b>
-<i>{plot}</i>
+<b>💬 Plot Summary:</b>
+<i><blockquote expandable>{plot}</i></blockquote>
+
+{season_episode_line}
 """,
-    "clean_grid": """🎬 <b>{title} ({year})</b>{season_episode_line}
+    "clean_grid": """🎬 <b>{title} ({year})</b>
 
 🗓️ <b>Year ∥</b> {year}
 ⭐️ <b>Rating ∥</b> {rating}/10
 🎭 <b>Genres ∥</b> {genres}
 
-➣ <i>{plot}</i>
+<b><blockquote>➣ <i>{plot}</i></blockquote></b>
+
+{season_episode_line}
 """,
 }
 
 
 LANGUAGES = [
     "Bengali", "English", "Gujarati", "Hindi", "Kannada", "Malayalam",
-    "Marathi", "Punjabi", "Tamil", "Telugu", "Urdu",
+    "Marathi", "Punjabi", "Tamil", "Telugu", "Urdu", "Bangla", "Chinese",
     "Arabic", "French", "German", "Italian", "Japanese", "Korean",
-    "Mandarin", "Portuguese", "Russian", "Spanish",
+    "Mandarin", "Portuguese", "Russian", "Spanish", 
 ]
 
 RESOLUTIONS = [
-    "144p", "240p", "480p", "720p", "1080p", "1440p", "2160p", "4320p",
-    "BluRay", "BDRip", "WEB-DL", "VOD", "WEBRip", "HDTV",
+    "144p", "240p", "360p", "480p", "540p", "720p", "1080p", "1440p", "2160p", "4320p", "4K",
+    "BluRay", "BDRip", "WEB-DL", "VOD", "WEBRip", "HDTV", "HDRip",
     "DVDRip", "DVDScr", "TS", "CAM",
     "AV1", "HEVC", "x264",
 ]
 
 OTT_PLATFORMS = [
     "Aha", "ALTBalaji", "JioHotstar", "Eros Now", "Hoichoi", "JioCinema",
-    "MX Player", "SonyLIV", "Sun NXT", "Voot", "Zee5",
-    "Amazon Prime Video", "Apple TV+", "Crunchyroll", "Discovery+",
+    "MX Player", "SonyLIV", "Sun NXT", "Voot", "Zee5", "ETV Win", "Tata Play",
+    "Amazon Prime Video", "Apple TV+", "Crunchyroll", "Discovery+", "Apple Tv",
     "HBO Max", "Hulu", "Netflix", "Paramount+", "Peacock", "YouTube Premium",
 ]
 
@@ -289,9 +306,9 @@ async def _build_final_post_content(session: dict, session_id: int):
     bot_mention = _normalize_mention(session.get("bot_mention", ""))
     channel_mention = _normalize_mention(session.get("channel_mention", ""))
     if bot_mention:
-        mentions.append(f"🤖 <b>Bot:</b> <code>{_escape_html(bot_mention)}</code>")
+        mentions.append(f"🤖 <b>Bot:</b> <b>{_escape_html(bot_mention)}</b>")
     if channel_mention:
-        mentions.append(f"📢 <b>Channel:</b> <code>{_escape_html(channel_mention)}</code>")
+        mentions.append(f"🔥 <b>Uᴘʟᴏᴀᴅᴇᴅ Bʏ</b> <b>{_escape_html(channel_mention)}</b>")
     if mentions:
         final_caption += "\n\n" + " | ".join(mentions)
 
@@ -401,8 +418,8 @@ def build_keyboard(session: dict, session_id: int):
             InlineKeyboardButton("💧 Watermark", callback_data=f"post:set_watermark:{session_id}"),
         ],
         [
-            InlineKeyboardButton("🤖 Bot", callback_data=f"post:set_bot:{session_id}"),
-            InlineKeyboardButton("📢 Channel", callback_data=f"post:set_channel:{session_id}"),
+            InlineKeyboardButton("🤖 Rebel Bot", callback_data=f"post:set_bot:{session_id}"),
+            InlineKeyboardButton("📢 Customize Channel", callback_data=f"post:set_channel:{session_id}"),
         ],
         [
             InlineKeyboardButton("🗣️ Languages", callback_data=f"post:languages:{session_id}"),
@@ -629,7 +646,7 @@ async def handle_edit_caption(client: Client, query: CallbackQuery, session: dic
 
 async def handle_set_season_episode(client: Client, query: CallbackQuery, session: dict):
     prompt = (
-        "Send the Season / Episode info (e.g. `S01 E01-E08`, `Season 2`, `S03E05`).\n"
+        "Send the Season / Episode info (e.g. `S01: E01-E08` `S01 EP(01-08)`, `Season 2`, `S03E05`).\n"
         "• Send `/clear` to remove it."
     )
     response = await get_user_input(client, query, session, prompt)
