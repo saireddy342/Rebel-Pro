@@ -37,14 +37,12 @@ TEMPLATES = {
 - - - - - - - - - - - - - - - - - -
 <b>💬 Plot Summary :</b>
 <blockquote expandable><i>{plot}</i></blockquote>
-
 {season_episode_line}
 """,
     "classic_emoji": """<b>{title} ({year})</b>
 ⭐️ <b>Rating:</b> {rating}/10
 🎭 <b>Genre:</b> {genres}
 💬 <b>Plot:</b> {plot}
-
 {season_episode_line}
 """,
     "minimalist": """🎬 <b>{title}</b>
@@ -52,7 +50,6 @@ TEMPLATES = {
 🌟 <b>Rating:</b> {rating}/10
 🎭 <b>Genre:</b> {genres}
 💬 <b>Plot:</b> {plot}
-
 {season_episode_line}
 """,
     "sparkle_header": """✨ <b>{title}</b> ✨
@@ -61,7 +58,6 @@ TEMPLATES = {
 <b>🎭 Genres:</b> {genres}
 
 <blockquote><i>{plot}</i></blockquote>
-
 {season_episode_line}
 """,
     "markdown_style": """🎥 <b>{title}({year})</b> 
@@ -71,7 +67,6 @@ TEMPLATES = {
 
 <b>Plot Summary:</b>
 <blockquote>{plot}</blockquote>
-
 {season_episode_line}
 """,
     "divider_list": """🎬 <b>{title} ({year})</b>
@@ -79,7 +74,6 @@ TEMPLATES = {
 ➥ <b>Rating :</b> <code>★ {rating}/10</code>
 ➥ <b>Genres :</b> <code>{genres}</code>
 ➥ <b>Plot :</b> <blockquote expandable><i>{plot}</i></blockquote>
-
 {season_episode_line}
 """,
     "dashed_box": """- - - - - - - - - - - - - - - - - -
@@ -92,7 +86,6 @@ TEMPLATES = {
 
 <b><u>Synopsis</u></b>
 <blockquote expandable><i>{plot}</i></blockquote>
-
 {season_episode_line}
 """,
     "chevron_details": """<b>{title}</b>
@@ -103,7 +96,6 @@ TEMPLATES = {
 
 <b>∥ PLOT ∥</b>
 └─ <i>{plot}</i>
-
 {season_episode_line}
 """,
     "bullet_points": """✨ <b><u>{title} ({year})</u></b> ✨
@@ -113,7 +105,6 @@ TEMPLATES = {
 
 <b>💬 Plot Summary:</b>
 <i><blockquote expandable>{plot}</i></blockquote>
-
 {season_episode_line}
 """,
     "clean_grid": """🎬 <b>{title} ({year})</b>
@@ -123,11 +114,9 @@ TEMPLATES = {
 🎭 <b>Genres ∥</b> {genres}
 
 <b><blockquote>➣ <i>{plot}</i></blockquote></b>
-
 {season_episode_line}
 """,
 }
-
 
 LANGUAGES = [
     "Bengali", "English", "Gujarati", "Hindi", "Kannada", "Malayalam",
@@ -253,7 +242,10 @@ async def start_post_session(client: Client, message: Message, user_id: int, mov
     if USE_GETFILE_BUTTON_BY_DEFAULT:
         url = _build_getfile_url(movie_details)
         post_sessions[user_id]["buttons"].append(
-            [InlineKeyboardButton("📥 Get Files 📥", url=url)]
+            [InlineKeyboardButton("📂 Get Files ", url=url),
+            InlineKeyboardButton(text="RᴇQᴜᴇꜱᴛ Gʀᴏᴜᴘ", url="https://t.me/+FaugzRUDmR05N2E1",),
+            ],
+        ]
         )
         logger.info(f"Default 'Get Files' button added for session {user_id}")
 
@@ -306,7 +298,7 @@ async def _build_final_post_content(session: dict, session_id: int):
     bot_mention = _normalize_mention(session.get("bot_mention", ""))
     channel_mention = _normalize_mention(session.get("channel_mention", ""))
     if bot_mention:
-        mentions.append(f"🤖 <b>Bot:</b> <b>{_escape_html(bot_mention)}</b>")
+        mentions.append(f"🤖 <b>Sᴇᴀʀᴄʜ Bot:</b> <b>{_escape_html(bot_mention)}</b>")
     if channel_mention:
         mentions.append(f"🔥 <b>Uᴘʟᴏᴀᴅᴇᴅ Bʏ</b> <b>{_escape_html(channel_mention)}</b>")
     if mentions:
