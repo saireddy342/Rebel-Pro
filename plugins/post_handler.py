@@ -235,7 +235,7 @@ async def start_post_session(client: Client, message: Message, user_id: int, mov
         "lang_format": LANGUAGES_FORMAT,
         "res_format": RESOLUTIONS_FORMAT,
         "ott_format": OTT_FORMAT,
-        "active_template": "divider_list",
+        "active_template": "rebel",
         "movie_details": movie_details,
     }
 
@@ -243,8 +243,7 @@ async def start_post_session(client: Client, message: Message, user_id: int, mov
         url = _build_getfile_url(movie_details)
         post_sessions[user_id]["buttons"].append(
             [InlineKeyboardButton("📂 Get Files ", url=url),
-            InlineKeyboardButton(text="RᴇQᴜᴇꜱᴛ Gʀᴏᴜᴘ", url="https://t.me/+FaugzRUDmR05N2E1",),
-            ],
+            InlineKeyboardButton(text="RᴇQᴜᴇꜱᴛ Gʀᴏᴜᴘ", url="https://t.me/+FaugzRUDmR05N2E1",),    
         ]
         )
         logger.info(f"Default 'Get Files' button added for session {user_id}")
@@ -622,7 +621,7 @@ async def handle_add_get_files(session):
     movie_details = session["movie_details"]
     if movie_details:
         url = _build_getfile_url(movie_details, session.get("season_episode", ""))
-        session["buttons"].append([InlineKeyboardButton("📥 Get Files 📥", url=url)])
+        session["buttons"].append([InlineKeyboardButton("📂 Get Files ", url=url)])
 
 
 async def handle_edit_caption(client: Client, query: CallbackQuery, session: dict):
@@ -638,7 +637,7 @@ async def handle_edit_caption(client: Client, query: CallbackQuery, session: dic
 
 async def handle_set_season_episode(client: Client, query: CallbackQuery, session: dict):
     prompt = (
-        "Send the Season / Episode info (e.g. `S01: E01-E08` `S01 EP(01-08)`, `Season 2`, `S03E05`).\n"
+        "Send the Season / Episode info (e.g. `S01: E01-E08`, `S01 EP(01-08)`, `Season 2`, `S03E05`).\n"
         "• Send `/clear` to remove it."
     )
     response = await get_user_input(client, query, session, prompt)
@@ -650,7 +649,7 @@ async def handle_set_season_episode(client: Client, query: CallbackQuery, sessio
 
 async def handle_set_bot_mention(client: Client, query: CallbackQuery, session: dict):
     prompt = (
-        "Send the bot mention or username (e.g. `@pakhirrobot`).\n"
+        "Send the bot mention or username (e.g. `@pakhirrobot`,`@RebelSearchRoBot`,`@RebelSearchBot`).\n"
         "• Send `/clear` to remove it."
     )
     response = await get_user_input(client, query, session, prompt)
@@ -661,7 +660,7 @@ async def handle_set_bot_mention(client: Client, query: CallbackQuery, session: 
 
 async def handle_set_channel_mention(client: Client, query: CallbackQuery, session: dict):
     prompt = (
-        "Send the channel mention or username (e.g. `@pakhirupdates`).\n"
+        "Send the channel mention or username (e.g. `@pakhirupdates`, `@pakhirrobot`, `@Rebel_CR`).\n"
         "• Send `/clear` to remove it."
     )
     response = await get_user_input(client, query, session, prompt)
