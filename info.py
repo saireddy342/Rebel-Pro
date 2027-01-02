@@ -172,9 +172,10 @@ SEASONS = [f"S{str(i).zfill(2)}" for i in range(1, SEASON_COUNT + 1)]
 BAD_WORDS = {
     "PrivateMovieZ", "toonworld4all", "themoviesboss", "1tamilmv",
     "tamilblasters", "1tamilblasters", "skymovieshd", "extraflix",
-    "hdm2", "moviesmod", "hdhub4u", "mkvcinemas", "primefix",
+    "hdm2", "moviesmod", "hdhub4u", "mkvcinemas", "primefix", "pakhirbot",
     "join", "www", "villa", "tg", "original", "toonflex", "mj", "link", 
-    "files", "4u", "2u", "movies", "teluguflixx", "tollynexus" 
+    "files", "4u", "2u", "movies", "teluguflixx", "tollynexus", "links", "upload",
+    "moviess", "tigerss", "arena", "movies4u", "benzmovies", "am×mj", "ht beats",
 }
 
 
